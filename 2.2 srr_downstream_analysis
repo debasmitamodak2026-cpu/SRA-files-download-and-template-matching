@@ -5,6 +5,10 @@
 # New tmux session
 $ tmux new-session -s srr_downstream
 
+# Location: /home/debasmita/workspace/Canidae_Felidae_Project/felids/sra
+
+
+
 # Set up directories and tools
 $ module load anaconda3/2024.06
 $ BASE="/home/debasmita/workspace/Canidae_Felidae_Project/felids/sra/sra_downloads"
