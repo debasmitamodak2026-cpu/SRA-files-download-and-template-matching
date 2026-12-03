@@ -198,6 +198,7 @@ ACCESSIONS=(
     SRR6071641
     SRR6071642
     SRR6071637
+    ERR1255549
 )
 
 LOG="$BASE/conversion_status.tsv"
@@ -355,9 +356,31 @@ done
 $$$$$$$$$$$$$$$$$$$$$$
 
 
+######################################################################### TRIMMING OF FASTQ FILES ###################################################################################
+
+# Batch integrity check of all species
 
 
+$ cd /home/debasmita/workspace/Canidae_Felidae_Project/felids/sra/sra_downstream
 
+# Then ran the below comment
+
+$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+find . -type f -name "*.fastq.gz" -print0 |
+while IFS= read -r -d '' file; do
+    if gzip -t "$file" 2>/dev/null; then
+        echo -e "PASS\t$file"
+    else
+        echo -e "FAIL\t$file"
+    fi
+done > gzip_integrity_results.tsv
+
+
+$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+
+# Then to summarize
+
+$
 
 
 
