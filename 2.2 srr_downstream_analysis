@@ -5,6 +5,8 @@
 # New tmux session
 $ tmux new-session -s srr_downstream
 
+
+
 # Location: /home/debasmita/workspace/Canidae_Felidae_Project/felids/sra
 
 
@@ -45,6 +47,9 @@ $ mkdir -p "$RAW_DIR" "$TRIM_DIR"
 
 # Check whether the four SRA files are present:(started with four, because these got downloaded in my server at first out of the 8 SRA files.
 
+$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+
+
 for acc in ERR14141044 SRR25058271 SRR25058272 SRR25058274
 do
     echo "===== $acc ====="
@@ -52,9 +57,13 @@ do
 done
 
 
+$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
 
 # At first, Check their integrity
 
+
+
+$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
 
 
 ACCESSIONS=(
@@ -76,6 +85,9 @@ for acc in "${ACCESSIONS[@]}"; do
 
 done
 
+
+
+$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
 
 
 # Then before converting, check the storage
