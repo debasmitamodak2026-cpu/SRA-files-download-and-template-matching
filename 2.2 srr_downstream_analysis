@@ -514,7 +514,7 @@ chmod 700 "$TMP_DIR"
 
 export TMPDIR="$TMP_DIR"
 
-# Remaining seven accessions
+# # 11 validated Canidae accessions
 ACCESSIONS=(
 ERR3245533 
 SRR18911047 
@@ -531,8 +531,9 @@ SRR8066613
 
 LOG="$BASE/conversion_status.tsv"
 
-echo -e "Accession\tStatus\tDate" > "$LOG"
-
+if [[ ! -s "$LOG" ]]; then
+    printf "Accession\tStatus\tDate\n" > "$LOG"
+fi
 for ACC in "${ACCESSIONS[@]}"; do
 
     echo
@@ -571,6 +572,19 @@ for ACC in "${ACCESSIONS[@]}"; do
     ACC_WORK="$WORK_DIR/$ACC"
     ACC_TMP="$TMP_DIR/$ACC"
 
+
+# Do not overwrite previous incomplete conversion work
+if [[ -d "$ACC_WORK" ]] && [[ -n "$(find "$ACC_WORK" -mindepth 1 -print -quit)" ]]; then
+    echo "WARNING: Existing conversion work found for $ACC"
+    echo -e "$ACC\tWORK_DIR_NEEDS_CHECK\t$(date)" >> "$LOG"
+    continue
+fi
+
+if [[ -d "$ACC_TMP" ]] && [[ -n "$(find "$ACC_TMP" -mindepth 1 -print -quit)" ]]; then
+    echo "WARNING: Existing temporary files found for $ACC"
+    echo -e "$ACC\tTEMP_DIR_NEEDS_CHECK\t$(date)" >> "$LOG"
+    continue
+fi
     mkdir -p "$ACC_WORK" "$ACC_TMP"
 
     echo "Starting fasterq-dump for $ACC"
@@ -636,8 +650,4 @@ echo "$LOG"
 echo "========================================"
 EOF
 
-
-$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
-
-
-#
+$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
