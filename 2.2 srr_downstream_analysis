@@ -397,3 +397,96 @@ $
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+################################ for canids ###############################################
+
+
+
+
+
+
+
+
+
+
+# Location: /home/debasmita/workspace/Canidae_Felidae_Project/canids/sra
+
+
+
+
+
+$ cd sra_downloads/sra_files
+$ ls
+
+# looked at the folders and checked whether all the downloaded files are present
+
+$$$$$$$$$$$$$$$$$$$$$$$
+for acc in ERR3210522  ERR3245533  SRR18911047  SRR18911069  SRR6071632 ERR3210523  SRR1066702  SRR18911062  SRR18911070  SRR7107709 ERR3245532  SRR1066703  SRR18911063  SRR21985480  SRR8066613
+
+do
+    echo "===== $acc ====="
+    find "$SRA_DIR" -type f -name "$acc.sra" -exec ls -lh {} \;
+done
+
+$$$$$$$$$$$$$$$$$$$$$$$
+
+
+# And found that ERR3210522, ERR3210523, SRR18911062, SRR18911063 - were not present (it can be because some of the srr files were downloading).
+
+# Check the integrity
+
+
+$$$$$$$$$$$$$$$$$$$$$$$
+
+
+ACCESSIONS=(
+ERR3245533 
+SRR18911047 
+SRR18911069 
+SRR6071632 
+SRR1066702 
+SRR18911070 
+SRR7107709 
+ERR3245532 
+SRR1066703 
+SRR21985480 
+SRR8066613
+)
+
+for acc in "${ACCESSIONS[@]}"; do
+
+    echo "================================"
+    echo "Validating $acc"
+    echo "================================"
+
+    sra_file=$(find "$SRA_DIR" -type f -name "$acc.sra" -print -quit)
+
+    vdb-validate "$sra_file"
+
+done
+
+
+
+$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+
+
+
+
+
+#
