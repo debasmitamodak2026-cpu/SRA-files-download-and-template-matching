@@ -61,3 +61,12 @@ fastp \
 
 
 $$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+
+
+
+# Check the output files:
+$ ls -lh test_R*.trimmed.fastq.gz
+
+# Check the number of reads in the trimmed files:
+$ zcat test_R1.trimmed.fastq.gz | awk 'END {print NR/4}'
+$ zcat test_R2.trimmed.fastq.gz | awk 'END {print NR/4}'
