@@ -3,4 +3,23 @@
 # LOCATION IN SERVER: /home/debasmita/workspace/Canidae_Felidae_Project/felids/sra/sra_downstream
 
 # Activate the environment and tool
+
 [debasmita@node01 sra_downstream]$ module load anaconda3/2024.06
+(base) [debasmita@node01 sra_downstream]$ conda activate fastp_env
+(fastp_env) [debasmita@node01 sra_downstream]$ which fastp
+~/.conda/envs/fastp_env/bin/fastp
+(fastp_env) [debasmita@node01 sra_downstream]$ fastp --version
+fastp 1.4.0
+
+
+
+
+
+# Check the number of CPUs and amount of free space
+
+
+(fastp_env) [debasmita@node01 sra_downstream]$ nproc
+128
+(fastp_env) [debasmita@node01 sra_downstream]$ free -h
+              total        used        free      shared  buff/cache   availableMem:          503Gi       6.5Gi       2.8Gi        88Mi       493Gi       493Gi
+Swap:          63Gi       3.1Gi        60Gi
