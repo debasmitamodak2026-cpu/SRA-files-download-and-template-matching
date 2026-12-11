@@ -1,6 +1,21 @@
 ####################################################### ADAPTER TRIMMIMG OF SRA.FATSTQ.GZ FILES #############################################
 
+# Running in a tmux 
+[debasmita@node01 sra_downstream]$ tmux attach -t felid_download
+
+
 # LOCATION IN SERVER: /home/debasmita/workspace/Canidae_Felidae_Project/felids/sra/sra_downstream
+
+
+# Will first check with one file
+# So, at first will check the size of that file, say SRR12385448 - is the one, we will start with.
+
+
+[debasmita@node01 sra_downstream]$ ls -lh Felis_margarita/SRR12385448_*.fastq.gz
+-rw-rw-r-- 1 debasmita debasmita 13G Nov 22 12:07 Felis_margarita/SRR12385448_1.fastq.gz
+-rw-rw-r-- 1 debasmita debasmita 15G Nov 22 12:23 Felis_margarita/SRR12385448_2.fastq.gz
+
+
 
 # Activate the environment and tool
 
@@ -23,3 +38,26 @@ fastp 1.4.0
 (fastp_env) [debasmita@node01 sra_downstream]$ free -h
               total        used        free      shared  buff/cache   availableMem:          503Gi       6.5Gi       2.8Gi        88Mi       493Gi       493Gi
 Swap:          63Gi       3.1Gi        60Gi
+
+
+
+# We are in correct location and environment
+# Run a test on SRR12385448 (might take ~ 20 mins)
+
+$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+
+
+fastp \
+  -i Felis_margarita/SRR12385448_1.fastq.gz \
+  -I Felis_margarita/SRR12385448_2.fastq.gz \
+  -o test_R1.trimmed.fastq.gz \
+  -O test_R2.trimmed.fastq.gz \
+  --detect_adapter_for_pe \
+  --disable_quality_filtering \
+  --disable_length_filtering \
+  --thread 4 \
+  --html test_fastp.html \
+  --json test_fastp.json
+
+
+$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
