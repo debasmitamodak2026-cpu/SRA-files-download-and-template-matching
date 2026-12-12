@@ -70,3 +70,308 @@ $ ls -lh test_R*.trimmed.fastq.gz
 # Check the number of reads in the trimmed files:
 $ zcat test_R1.trimmed.fastq.gz | awk 'END {print NR/4}'
 $ zcat test_R2.trimmed.fastq.gz | awk 'END {print NR/4}'
+
+
+
+
+# Now ro automate for other files.
+$ nano run_fastp_batch.sh
+
+# Then pasted this below code
+
+
+$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+
+#!/bin/bash
+
+set -u
+
+# ==================================================
+# CONFIGURATION
+# ==================================================
+
+BASE="/home/debasmita/workspace/Canidae_Felidae_Project/felids/sra/sra_downstream"
+
+OUT="$BASE/trimmed"
+REPORT="$BASE/reports"
+LOG="$BASE/logs"
+
+THREADS=4
+JOBS=4
+
+mkdir -p "$OUT" "$REPORT" "$LOG"
+
+# Export variables for background Bash processes
+export BASE OUT REPORT LOG THREADS
+
+# ==================================================
+# FUNCTION: PROCESS ONE PAIRED-END RUN
+# ==================================================
+
+process_run() {
+
+    R1="$1"
+    SPECIES="$2"
+    SPECIES_DIR="$3"
+
+    RUN=$(basename "$R1" _1.fastq.gz)
+    R2="${SPECIES_DIR}/${RUN}_2.fastq.gz"
+
+    O1="$OUT/$SPECIES/${RUN}_1.trimmed.fastq.gz"
+    O2="$OUT/$SPECIES/${RUN}_2.trimmed.fastq.gz"
+
+    HTML="$REPORT/${RUN}.html"
+    JSON="$REPORT/${RUN}.json"
+    LOGFILE="$LOG/${RUN}.log"
+    STATUS="$LOG/status_${RUN}.tsv"
+
+    # Exclude specified accessions
+    if [[ "$RUN" == "SRR12385452" ||
+          "$RUN" == "SRR12385451" ]]; then
+
+        printf "%s\t%s\tEXCLUDED\t0\n" \
+            "$SPECIES" "$RUN" > "$STATUS"
+        return 0
+    fi
+
+    # Check R2 availability
+    if [[ ! -f "$R2" ]]; then
+
+        echo "MISSING R2: $RUN"
+
+        printf "%s\t%s\tMISSING_R2\t0\n" \
+            "$SPECIES" "$RUN" > "$STATUS"
+        return 1
+    fi
+
+    mkdir -p "$OUT/$SPECIES"
+
+    # Reuse previously completed test run
+    if [[ "$RUN" == "SRR12385448" &&
+          -s "$BASE/test_R1.trimmed.fastq.gz" &&
+          -s "$BASE/test_R2.trimmed.fastq.gz" ]] &&
+       gzip -t "$BASE/test_R1.trimmed.fastq.gz" &&
+       gzip -t "$BASE/test_R2.trimmed.fastq.gz"; then
+
+        cp "$BASE/test_R1.trimmed.fastq.gz" "$O1"
+        cp "$BASE/test_R2.trimmed.fastq.gz" "$O2"
+
+        cp "$BASE/test_fastp.html" "$HTML"
+        cp "$BASE/test_fastp.json" "$JSON"
+
+        printf "%s\t%s\tSUCCESS_REUSED_TEST\t0\n" \
+            "$SPECIES" "$RUN" > "$STATUS"
+
+        echo "REUSED TEST: $RUN"
+        return 0
+    fi
+
+    # Restart protection
+    if [[ -s "$O1" && -s "$O2" ]] &&
+       gzip -t "$O1" && gzip -t "$O2"; then
+
+        echo "Already completed: $RUN"
+
+        printf "%s\t%s\tSKIPPED_ALREADY_DONE\t0\n" \
+            "$SPECIES" "$RUN" > "$STATUS"
+        return 0
+    fi
+
+    # Remove incomplete outputs
+    rm -f "$O1" "$O2"
+
+    echo "Starting: $SPECIES / $RUN"
+
+    START=$(date +%s)
+
+    if fastp \
+        -i "$R1" \
+        -I "$R2" \
+        -o "$O1" \
+        -O "$O2" \
+        --detect_adapter_for_pe \
+        --disable_quality_filtering \
+        --disable_length_filtering \
+        --thread "$THREADS" \
+        --html "$HTML" \
+        --json "$JSON" \
+        > "$LOGFILE" 2>&1; then
+
+        if gzip -t "$O1" && gzip -t "$O2"; then
+
+            END=$(date +%s)
+            ELAPSED=$((END-START))
+
+            echo "SUCCESS: $RUN (${ELAPSED} seconds)"
+
+            printf "%s\t%s\tSUCCESS\t%s\n" \
+                "$SPECIES" "$RUN" "$ELAPSED" > "$STATUS"
+
+        else
+
+            echo "INTEGRITY FAILED: $RUN"
+
+            rm -f "$O1" "$O2"
+
+            printf "%s\t%s\tINTEGRITY_FAILED\t0\n" \
+                "$SPECIES" "$RUN" > "$STATUS"
+        fi
+
+    else
+
+        echo "FAILED: $RUN"
+
+        rm -f "$O1" "$O2"
+
+        printf "%s\t%s\tFAILED\t0\n" \
+            "$SPECIES" "$RUN" > "$STATUS"
+
+    fi
+}
+
+# Export function for child Bash processes
+export -f process_run
+
+# ==================================================
+# 1. PARALLEL PROCESSING
+# ==================================================
+
+pids=()
+count=0
+
+for SPECIES_DIR in "$BASE"/*/; do
+
+    SPECIES=$(basename "$SPECIES_DIR")
+
+    # Skip output and utility directories
+    case "$SPECIES" in
+        trimmed|reports|logs)
+            continue
+            ;;
+    esac
+
+    for R1 in "$SPECIES_DIR"/*_1.fastq.gz; do
+
+        [[ -f "$R1" ]] || continue
+
+        RUN=$(basename "$R1" _1.fastq.gz)
+
+        # Skip excluded accessions
+        if [[ "$RUN" == "SRR12385452" ||
+              "$RUN" == "SRR12385451" ]]; then
+
+            printf "%s\t%s\tEXCLUDED\t0\n" \
+                "$SPECIES" "$RUN" > "$LOG/status_${RUN}.tsv"
+
+            continue
+        fi
+
+        # Launch one worker
+        bash -c 'process_run "$@"' _ \
+            "$R1" "$SPECIES" "$SPECIES_DIR" &
+
+        pids+=("$!")
+        count=$((count+1))
+
+        # Limit to four simultaneous jobs
+        if [[ "$count" -eq "$JOBS" ]]; then
+
+            for pid in "${pids[@]}"; do
+                wait "$pid" || true
+            done
+
+            pids=()
+            count=0
+
+        fi
+
+    done
+done
+
+# Wait for remaining jobs
+for pid in "${pids[@]}"; do
+    wait "$pid" || true
+done
+
+# ==================================================
+# 2. GENERATE FINAL SUMMARY
+# ==================================================
+
+SUMMARY="$BASE/fastp_trimming_summary.tsv"
+
+echo -e "Species\tRun_ID\tStatus\tRuntime_seconds" > "$SUMMARY"
+
+for STATUS_FILE in "$LOG"/status_*.tsv; do
+
+    [[ -f "$STATUS_FILE" ]] || continue
+
+    cat "$STATUS_FILE" >> "$SUMMARY"
+
+done
+
+# ==================================================
+# 3. FINAL COUNTS
+# ==================================================
+
+echo
+echo "=========================================="
+echo "       FASTP BATCH TRIMMING FINISHED"
+echo "=========================================="
+
+echo "Total successful (including reused test):"
+awk -F '\t' '$3=="SUCCESS" || $3=="SUCCESS_REUSED_TEST" {n++} END {print n+0}' "$SUMMARY"
+
+echo "Failed:"
+awk -F '\t' '$3=="FAILED" {n++} END {print n+0}' "$SUMMARY"
+
+echo "Integrity failed:"
+awk -F '\t' '$3=="INTEGRITY_FAILED" {n++} END {print n+0}' "$SUMMARY"
+
+echo "Missing R2:"
+awk -F '\t' '$3=="MISSING_R2" {n++} END {print n+0}' "$SUMMARY"
+
+echo "Skipped (already done):"
+awk -F '\t' '$3=="SKIPPED_ALREADY_DONE" {n++} END {print n+0}' "$SUMMARY"
+
+echo
+echo "Summary file: $SUMMARY"
+echo "=========================================="
+
+
+
+
+
+$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+
+
+
+# To save and close pressed ctrl+O, enter, ctrl+x
+
+# Save and execute
+$ chmod +x run_fastp_batch.sh
+
+
+# Run the .sh file
+$ ./run_fastp_batch.sh
+
+# Then leave the tmux
+
+# Took around half a day to end the run.
+# Then go to the tmux
+
+
+# Verify the output file count
+$ find trimmed -type f -name "*.fastq.gz" | wc -l
+# gave 76
+
+
+# Check the number of reports:
+$ ls reports/*.html | wc -l
+$ ls reports/*.json | wc -l
+# gave 38 for both
+
+# SeqKit statistics
+$ conda activate seqkit_env
+$ seqkit version
+$ cd /home/debasmita/workspace/Canidae_Felidae_Project/felids/sra/sra_downstream
+$ seqkit stats -a -T trimmed/*/*.fastq.gz \
