@@ -374,4 +374,11 @@ $ ls reports/*.json | wc -l
 $ conda activate seqkit_env
 $ seqkit version
 $ cd /home/debasmita/workspace/Canidae_Felidae_Project/felids/sra/sra_downstream
-$ seqkit stats -a -T trimmed/*/*.fastq.gz \
+
+$$$$$$$$$$$$$$$$$$$$$$$$$
+
+seqkit stats -a -T trimmed/*/*.fastq.gz \
+> trimmed_fastq_statistics.tsv
+
+
+$$$$$$$$$$$$$$$$$$$$$$$$$$
