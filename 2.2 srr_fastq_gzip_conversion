@@ -428,9 +428,7 @@ $
 # Location: /home/debasmita/workspace/Canidae_Felidae_Project/canids/sra
 
 
-
-
-
+# Inside of a tmux
 $ cd sra_downloads/sra_files
 $ ls
 
@@ -488,7 +486,6 @@ $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
 
 
 # To convert these sra files of canids
-
 
 
 $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
@@ -650,3 +647,37 @@ echo "========================================"
 EOF
 
 $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+
+
+
+
+
+
+
+# For a single accession files
+
+(sra_tools) [debasmita@node01 sra_files]$ BASE="/home/debasmita/workspace/Canidae_Felidae_Project/canids/sra/sra_downloads"                                                                                
+(sra_tools) [debasmita@node01 sra_files]$ RAW_DIR="$BASE/fastq_raw_new"
+(sra_tools) [debasmita@node01 sra_files]$ TMP_DIR="$BASE/fasterq_tmp"
+(sra_tools) [debasmita@node01 sra_files]$ mkdir -p "$RAW_DIR" "$TMP_DIR"
+(sra_tools) [debasmita@node01 sra_files]$ chmod 700 "$TMP_DIR"
+(sra_tools) [debasmita@node01 sra_files]$ export TMPDIR="$TMP_DIR"
+(sra_tools) [debasmita@node01 sra_files]$ echo "$TMPDIR"
+(sra_tools) [debasmita@node01 sra_files]$ ACC="SRR18911057" 
+(sra_tools) [debasmita@node01 sra_files]$ SRA_FILE="$BASE/sra_files/$ACC/$ACC.sra"
+
+$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+
+
+
+fasterq-dump "$SRA_FILE" \
+    --split-files \
+    --threads 8 \
+    --temp "$TMPDIR" \
+    --outdir "$RAW_DIR"
+
+
+
+$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+
+And then 
